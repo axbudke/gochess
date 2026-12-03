@@ -80,7 +80,7 @@ type Square int
 const (
 	Square_Invalid Square = -1
 
-	Square_a1 Square = iota
+	Square_a1 Square = iota - 1
 	Square_b1
 	Square_c1
 	Square_d1

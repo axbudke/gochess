@@ -12,18 +12,30 @@ import (
 )
 
 func TestGenerateSudoLegalMoves(t *testing.T) {
-	fmt.Printf("FEN: %s\n", position.StartingFEN)
-	startingPosition, err := position.NewPosition(position.StartingFEN)
-	require.NoError(t, err)
-	moves := generation.GeneratePseudoLegalMoves(startingPosition)
-	fmt.Printf("Moves: %s\n", moves)
+	tests := []struct {
+		name string
+		fen  position.FEN
+	}{
+		// {"startingPosition", position.StartingFEN},
+		// {"oneMove", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"},
+		{"castling", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQK2R w KQkq - 0 1"},
+		// {"test1", "rnbqkbnr/2pppppp/8/1P6/1P6/p7/2PPPPPP/RNBQKBNR b KQkq - 0 5"},
+		// {"test2", "rnbqkbnr/2pppppp/1P6/8/1P6/8/p1PPPPPP/RNBQKBNR b KQkq - 0 6"},
+		// "rnbq1bnr/pppp1ppp/4k3/4p3/4P1Q1/4K3/PPPP1PPP/RNB2BNR b KQkq - 6 4"
+	}
+	for _, test := range tests {
+		fmt.Println("Running test case:", test.name)
 
-	oneMoveFen := position.FEN("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
-	fmt.Printf("FEN: %s\n", oneMoveFen)
-	oneMovePosition, err := position.NewPosition(oneMoveFen)
-	require.NoError(t, err)
-	moves = generation.GeneratePseudoLegalMoves(oneMovePosition)
-	fmt.Printf("Moves: %s\n", moves)
+		// Create position
+		fen := position.FEN(test.fen)
+		position, err := position.NewPosition(fen)
+		require.NoError(t, err)
+		fmt.Println(position.AsciiString())
+
+		// Generate moves
+		moves := generation.GeneratePseudoLegalMoves(position)
+		fmt.Printf("PseudoLegalMoves: %s\n", moves)
+	}
 }
 
 func BenchmarkGenerateSudoLegalMoves(b *testing.B) {

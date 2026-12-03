@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gochess/pkg/evaluation"
 	"gochess/pkg/generation"
 	"gochess/pkg/notation/position"
 
@@ -19,9 +20,12 @@ func GameLoop() {
 		// Display position
 		fmt.Println(boardPosition.AsciiString())
 
+		// Display evaluation
+		fmt.Println("Evaluation:", evaluation.Evaluate(boardPosition))
+
 		// Display Moves
 		moves := generation.GenerateMoves(boardPosition)
-		fmt.Println(fmt.Sprint("Legal Moves: ", moves))
+		fmt.Println("Legal Moves:", moves)
 
 		// Select Move
 		sel := promptui.Select{

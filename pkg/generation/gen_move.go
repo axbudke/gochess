@@ -1,6 +1,7 @@
 package generation
 
 import (
+	"fmt"
 	"math"
 
 	"gochess/pkg/notation/move"
@@ -207,8 +208,8 @@ func GeneratePawnMoves(p *position.Position, fromSquare square.Square) move.Move
 		if !move.IsCapture {
 			// Check for promotion
 			_, r := move.To.FileRank()
-			if (r == 8 && move.Piece == piece.Piece_WhitePawn) ||
-				(r == 1 && move.Piece == piece.Piece_BlackPawn) {
+			if (r == square.Rank8 && move.Piece == piece.Piece_WhitePawn) ||
+				(r == square.Rank1 && move.Piece == piece.Piece_BlackPawn) {
 				moves = append(moves, GeneratePromotionMoves(p, move)...)
 			} else {
 				moves = append(moves, move)
@@ -234,9 +235,9 @@ func GeneratePawnMoves(p *position.Position, fromSquare square.Square) move.Move
 		if move.IsCapture {
 			// Check for promotion
 			_, r := move.To.FileRank()
-			if (r == 8 && move.Piece == piece.Piece_WhitePawn) ||
-				(r == 1 && move.Piece == piece.Piece_BlackPawn) {
-				GeneratePromotionMoves(p, move)
+			if (r == square.Rank8 && move.Piece == piece.Piece_WhitePawn) ||
+				(r == square.Rank1 && move.Piece == piece.Piece_BlackPawn) {
+				moves = append(moves, GeneratePromotionMoves(p, move)...)
 			} else {
 				moves = append(moves, move)
 			}
@@ -260,6 +261,7 @@ func GeneratePromotionMoves(p *position.Position, m *move.Move) move.MoveList {
 			From:       m.From,
 			To:         m.To,
 			Piece:      m.Piece,
+			IsCapture:  m.IsCapture,
 			PromotedTo: promotionPiece * piece.Piece(inverter),
 		}
 		moves = append(moves, promotionMove)
@@ -271,34 +273,57 @@ func GeneratePromotionMoves(p *position.Position, m *move.Move) move.MoveList {
 func GenerateKingMoves(p *position.Position, kingSquare square.Square) move.MoveList {
 	moves := GenerateNoSlideMoves(p, kingSquare, KingMovementPairs)
 
-	if !(p.WhitesTurn && kingSquare == square.Square_e1) && !(!p.WhitesTurn && kingSquare == square.Square_e8) {
-		// King has moved off starting square
-		return moves
+	// Can't castle either way OR King isn't on starting square
+	startingSquare := square.Square_e1
+	if !p.WhitesTurn {
+		startingSquare = square.Square_e8
 	}
-	if !p.CanCastle(p.WhitesTurn, true) && !p.CanCastle(p.WhitesTurn, false) {
-		// Can't castle either way
+	fmt.Printf("kingsquare: %v\n", kingSquare)
+	fmt.Printf("startingSquare: %v\n", startingSquare)
+	if !(kingSquare == startingSquare) {
+		// No castling
 		return moves
 	}
 
-	// Castling moves
+	fmt.Println("castling move")
+
 	f, r := kingSquare.FileRank()
-	for _, pair := range []MovementPair{{2, 0}, {-2, 0}} {
-		// Is valid square
-		toSquare, err := square.NewSquareCheck(f+square.File(pair.FP), r+square.Rank(pair.RP))
-		if err != nil {
-			break
-		}
+	mustBeEmpty := [][]int{
+		{1, 2},
+		{-1, -2, -3},
+	}
+directionLoop:
+	for i, direction := range []bool{true, false} {
+		if p.CanCastle(p.WhitesTurn, direction) {
+			// Check squares are empty
+			fmt.Printf("Check these squares %v\n", mustBeEmpty[i])
+			for _, fp := range mustBeEmpty[i] {
+				fmt.Printf("Check square empty (%d)\n", fp)
+				sq := square.NewSquare(f+square.File(fp), r)
+				fmt.Printf("Check this square %v\n", sq)
+				if !p.PieceAt(sq).IsEmpty() {
+					continue directionLoop
+				}
+			}
 
-		// Create move
-		move := GenerateMove(p, kingSquare, toSquare)
-		if move == nil {
-			break
-		}
-
-		// Add move
-		moves = append(moves, move)
-		if move.IsCapture {
-			break
+			// Create/Add move
+			kingPiece := piece.Piece_WhiteKing
+			if !p.WhitesTurn {
+				kingPiece = piece.Piece_BlackKing
+			}
+			dirInverter := 1
+			if !direction {
+				dirInverter = -1
+			}
+			toSquare := square.NewSquare(f+square.File(2*dirInverter), r)
+			move := &move.Move{
+				PieceList:  p.PieceList,
+				From:       kingSquare,
+				To:         toSquare,
+				Piece:      kingPiece,
+				IsCastling: true,
+			}
+			moves = append(moves, move)
 		}
 	}
 

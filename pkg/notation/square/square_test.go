@@ -113,3 +113,17 @@ func TestSquareString(t *testing.T) {
 	assert.Equal(t, "a2", square.Square_a2.String())
 	assert.Equal(t, "h8", square.Square_h8.String())
 }
+
+func TestSquareFileRank(t *testing.T) {
+	tests := []struct {
+		name       string
+		testSquare square.Square
+	}{
+		{"a1", square.Square_a1},
+	}
+
+	for _, test := range tests {
+		f, r := test.testSquare.FileRank()
+		fmt.Printf("Square: %s(%d), File: %s(%d), Rank: %s(%d)", test.testSquare, test.testSquare, f, f, r, r)
+	}
+}
